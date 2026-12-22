@@ -11,8 +11,9 @@ Raspberry con Pi-Star; un **Baofeng DM-32** con firmware
 di **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 
 > ### ⚠️ BETA - si cercano collaudatori
-> DVTab v0.1 **non e' ancora stato provato su hardware vero**: solo in simulazione su PC, con il codice
-> hotspot di WaveX e un server BrandMeister simulato. Segnalazioni (anche se funziona!) a
+> DVTab v0.1.1 gira su un Tab5 vero (schermo, touch, WiFi), ma **non e' ancora stato provato con un DM-32
+> vero**: il passaggio della voce e' stato verificato solo in simulazione su PC, con il codice hotspot di
+> WaveX e un server BrandMeister simulato. Segnalazioni (anche se funziona!) a
 > **iu1oscarlimaradio@gmail.com** o nelle
 > [issue](https://github.com/PaoloIU1OLR/DVTab-Hotspot-DM32/issues), con una foto di **IMPOST. > INFO**.
 
@@ -32,8 +33,8 @@ Solo DMR, simplex, slot 2: e' quello che WaveX offre sul cavo.
 ## Installazione
 
 Il modo piu' semplice e' il [web flasher IU1OLR](https://paoloiu1olr.github.io/iu1olr-firmware/).
-In alternativa, dalla cartella [`bin/`](bin): `DVTab_v0.1.bin` con **M5Launcher** dalla SD, oppure
-`DVTab_v0.1_merged.bin` all'indirizzo **0x0** con esptool.
+In alternativa, dalla cartella [`bin/`](bin): `DVTab_v0.1.1.bin` con **M5Launcher** dalla SD, oppure
+`DVTab_v0.1.1_merged.bin` all'indirizzo **0x0** con esptool.
 
 ## Prima accensione
 
@@ -55,6 +56,12 @@ BrandMeister**.
 Trasmissione **spenta** finche' non la accendi, limite di trasmissione negli ultimi 10 minuti (50% di
 serie) seguito da una pausa, dalla radio passa solo il tuo DMR ID, fascia oraria di riposo con display
 spento e radio muta. La fascia di riposo non spegne il DM-32, che resta acceso e in ascolto.
+
+## Novita'
+
+- **v0.1.1** - BrandMeister rifiutava la configurazione dell'hotspot ("Dati rifiutati"): corretto. Tastiera a
+  schermo: aggiunti i simboli mancanti. Ricerca WiFi: riprova da sola e spiega se non trova nulla.
+- **v0.1** - prima versione
 
 ## Compilazione
 

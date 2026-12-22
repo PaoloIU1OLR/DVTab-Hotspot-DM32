@@ -1,5 +1,5 @@
 /*
-  DVTab v0.1  -  IU1OLR
+  DVTab v0.1.1  -  IU1OLR
   Hotspot DMR con dashboard per M5Stack Tab5: il Tab5 fa la parte del Raspberry
   Pi con Pi-Star, il Baofeng DM-32 (firmware WaveX 1.4 o successivo) quella
   della scheda MMDVM, collegato col suo cavo USB alla porta USB-A.
@@ -59,6 +59,7 @@ static volatile int  wfResult = 0;                 // 1 riuscito, 2 fallito
 
 static bool wifiWait(uint32_t ms) { uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < ms) vTaskDelay(pdMS_TO_TICKS(100)); return WiFi.status() == WL_CONNECTED; }
 static bool wifiKnownNets() {                      // la rete nota col segnale migliore
+  WiFi.disconnect();                               // mentre insiste su una rete rifiuta la ricerca
   int n = WiFi.scanNetworks();
   bool ok = false;
   String tried;

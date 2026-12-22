@@ -15,7 +15,8 @@
 #include <time.h>
 
 #define FW_NAME    "DVTab"
-#define FW_VERSION "v0.1"
+#define FW_VERSION "v0.1.1"
+#define FW_DATE    "20261222"            // AAAAMMGG: BrandMeister rifiuta l'hotspot se la versione inviata non comincia con una data
 #define CFG_PATH   "/dvtab.txt"
 #define SUITE_PATH "/suite_config.txt"
 

@@ -12,8 +12,9 @@ job of the MMDVM board.
 by **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 
 > ### ⚠️ BETA - testers wanted
-> DVTab v0.1 has **not yet been tested on real hardware**. It has been checked on a PC simulation
-> only, with WaveX's own hotspot code and a simulated BrandMeister server.
+> DVTab v0.1.1 runs on a real Tab5 (screen, touch, WiFi), but it has **not yet been tested with a real
+> DM-32**. The voice path has been checked on a PC simulation only, with WaveX's own hotspot code and a
+> simulated BrandMeister server.
 > Please send reports (working or not!) to **iu1oscarlimaradio@gmail.com** or open an
 > [issue](https://github.com/PaoloIU1OLR/DVTab-Hotspot-DM32/issues), with a photo of **SETUP > INFO**.
 
@@ -54,8 +55,8 @@ Easiest way: the [IU1OLR web flasher](https://paoloiu1olr.github.io/iu1olr-firmw
 
 | File in [`bin/`](bin) | Use |
 |---|---|
-| `DVTab_v0.1.bin` | app only - install with **M5Launcher** from the SD card |
-| `DVTab_v0.1_merged.bin` | full image - write at address **0x0** (web flasher / esptool) |
+| `DVTab_v0.1.1.bin` | app only - install with **M5Launcher** from the SD card |
+| `DVTab_v0.1.1_merged.bin` | full image - write at address **0x0** (web flasher / esptool) |
 
 ## First start
 
@@ -71,6 +72,12 @@ Easiest way: the [IU1OLR web flasher](https://paoloiu1olr.github.io/iu1olr-firmw
 
 The configuration is also saved on the SD card in `/dvtab.txt`. **It contains your WiFi and
 BrandMeister passwords in plain text.** [`dvtab_example.txt`](dvtab_example.txt) shows the format.
+
+## Changes
+
+- **v0.1.1** - BrandMeister refused the hotspot configuration ("Setup rejected"): fixed. On-screen
+  keyboard: added the missing symbols. WiFi search: automatic retry and clear messages.
+- **v0.1** - first version
 
 ## Build
 

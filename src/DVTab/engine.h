@@ -164,7 +164,7 @@ static void ntConfig() {
   char desc[24]; snprintf(desc, sizeof(desc), "%.4f MHz", mhz);
   snprintf(c + 8, sizeof(c) - 8, "%-8.8s%09lu%09lu%02u%02u%8.8s%9.9s%03d%-20.20s%-19.19s%c%-124.124s%-40.40s%-40.40s",
            ec.call, (unsigned long)ec.freq, (unsigned long)ec.freq, 1u, (unsigned)ec.cc, "0.000000", "00.000000", 0, "", desc, '4', "",
-           FW_NAME " " FW_VERSION, "MMDVM_MMDVM_HS");
+           FW_DATE "_" FW_NAME "_" FW_VERSION, "MMDVM_" FW_NAME);
   ntSend((uint8_t *)c, 302);
 }
 static void ntPacket(const uint8_t *b, int n) {

@@ -69,7 +69,7 @@ static bool uiPortrait = false;
 static const int TOP_H = 56;
 static int  uiMenu = -1, uiPage = 0;
 static int  kpWhat = KP_NONE, kpSlot = 0; static String kpBuf; static bool kpPriv = false;
-static int  txWhat = TX_NONE; static String txBuf; static bool txShift = false;
+static int  txWhat = TX_NONE; static String txBuf; static uint8_t txShift = 0;   // tastiera a schermo: 0 minuscole, 1 maiuscole e simboli, 2 altri simboli
 static bool tgEdit = false;
 static int  histTop = 0, histRows = 10;
 static String uiNote;
@@ -424,12 +424,27 @@ static const char *tabName(int i) { switch (i) { case 0: return "WIFI"; case 1: 
 
 struct Net { String ssid; int rssi; bool open; };
 static Net nets[10]; static int nNets = 0; static bool scanning = false; static String wTarget;
-static void scanStart() { if (wfJob) return; nNets = 0; WiFi.scanDelete(); WiFi.scanNetworks(true); scanning = true; }
+static int scanTry = 0;
+static void scanGo() {
+  if (WiFi.status() != WL_CONNECTED) WiFi.disconnect();   // mentre insiste su una rete il WiFi rifiuta la ricerca
+  WiFi.scanDelete(); WiFi.scanNetworks(true); scanning = true;
+}
+static void scanStart() {
+  if (wfJob) { uiNote = TR("WiFi occupato: riprova tra qualche secondo", "WiFi busy: try again in a few seconds"); return; }
+  nNets = 0; scanTry = 0; scanGo();
+}
 static void scanPoll() {
   if (!scanning) return;
   int n = WiFi.scanComplete();
   if (n == -1) return;                                  // in corso
+  if (n < 0 && scanTry < 3) {                           // rifiutata: si riprova dopo un secondo
+    static uint32_t t = 0;
+    if (!t) { t = millis(); return; }
+    if (millis() - t < 1000) return;
+    t = 0; scanTry++; scanGo(); return;
+  }
   scanning = false;
+  if (n <= 0) uiNote = n ? TR("Ricerca non riuscita: riprova", "Search failed: try again") : TR("Nessuna rete trovata", "No networks found");
   for (int i = 0; i < n && nNets < 10; i++) {
     String s = WiFi.SSID(i); if (!s.length()) continue;
     bool dup = false; for (int k = 0; k < nNets; k++) if (nets[k].ssid == s) dup = true;
@@ -535,11 +550,12 @@ static void txDraw() {
            txWhat == TX_HOST ? String(TR("Indirizzo del server (vuoto = elenco)", "Server address (empty = list)")) : TR("Password della rete ", "Password for ") + wTarget, C_DIM);
   cv.fillRoundRect(MX + 12, y, MW - 24, 60, 10, C_BG);
   text(MX + 30, y + 30, txBuf + "_", C_YEL, F18B, middle_left); (void)pw; y += 68;
-  static const char *lo[4] = {"1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm_.@"}, *up[4] = {"!\"#$%&/()=", "QWERTYUIOP", "ASDFGHJKL+", "ZXCVBNM*:?"};
+  static const char *lo[4] = {"1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm_.@"}, *up[4] = {"!\"#$%&/()=", "QWERTYUIOP", "ASDFGHJKL+", "ZXCVBNM*:?"},
+                    *sy[4] = {"1234567890", "[]{}<>\\^~|", "',;`-_+*?!", "@#$%&=/.:\""};
   int w = (MW - 24) / 10, h = min(uiPortrait ? 92 : 84, (MY + MH - y) / 5);
-  for (int r = 0; r < 4; r++) for (int c = 0; c < 10; c++) { char ch = (txShift ? up : lo)[r][c]; if (txWhat == TX_CALL) ch = toupper(ch); char t[2] = {ch, 0}; btn(MX + 12 + c * w, y + r * h, w, h, B_TX + ch, t); }
+  for (int r = 0; r < 4; r++) for (int c = 0; c < 10; c++) { char ch = (txShift == 1 ? up : txShift ? sy : lo)[r][c]; if (txWhat == TX_CALL) ch = toupper(ch); char t[2] = {ch, 0}; btn(MX + 12 + c * w, y + r * h, w, h, B_TX + ch, t); }
   int yy = y + 4 * h, w5 = (MW - 24) / 5;
-  btn(MX + 12, yy, w5, h, B_TXSHIFT, txShift ? "abc" : "ABC !#", txShift ? C_BTNON : C_BTN); btn(MX + 12 + w5, yy, w5, h, B_TXSPACE, TR("spazio", "space"));
+  btn(MX + 12, yy, w5, h, B_TXSHIFT, txShift == 0 ? "ABC !#" : txShift == 1 ? "[ ] , '" : "abc", txShift ? C_BTNON : C_BTN); btn(MX + 12 + w5, yy, w5, h, B_TXSPACE, TR("spazio", "space"));
   btn(MX + 12 + 2 * w5, yy, w5, h, B_TXBS, "<-"); btn(MX + 12 + 3 * w5, yy, w5, h, B_TXESC, TR("ANNULLA", "CANCEL")); btn(MX + 12 + 4 * w5, yy, w5, h, B_TXOK, "OK", C_BTNOK);
 }
 static void uiMenuDraw() {
@@ -590,7 +606,7 @@ static void askTg(uint32_t t) {
   engLinkTg(t);
 }
 static void kpAsk(int what, const String &v = "", bool priv = false) { kpWhat = what; kpBuf = v; kpPriv = priv; focusId = 0; }
-static void txAsk(int what, const String &v) { txWhat = what; txBuf = v; txShift = false; uiNote = ""; focusId = 0; }
+static void txAsk(int what, const String &v) { txWhat = what; txBuf = v; txShift = 0; uiNote = ""; focusId = 0; }
 static void kpOkNow() {
   int w = kpWhat; uint32_t n = strtoul(kpBuf.c_str(), nullptr, 10); kpWhat = KP_NONE; focusId = 0;
   if (w == KP_CALLTG) { if (n && n < 16777216UL) askTg(n | (kpPriv ? TG_PRIV : 0)); }
@@ -665,7 +681,7 @@ static void uiHandle(int id) {
     case B_KBS: if (kpBuf.length()) kpBuf.remove(kpBuf.length() - 1); return;
     case B_KESC: kpWhat = KP_NONE; focusId = 0; return;
     case B_KOK: kpOkNow(); return;
-    case B_TXSHIFT: txShift = !txShift; return;
+    case B_TXSHIFT: txShift = (txShift + 1) % (txWhat == TX_CALL ? 1 : 3); return;
     case B_TXSPACE: if (txBuf.length() < 63 && txWhat != TX_CALL) txBuf += ' '; return;
     case B_TXBS: if (txBuf.length()) txBuf.remove(txBuf.length() - 1); return;
     case B_TXESC: txWhat = TX_NONE; focusId = 0; return;
