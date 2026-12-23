@@ -12,9 +12,9 @@ job of the MMDVM board.
 by **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 
 > ### ⚠️ BETA - testers wanted
-> DVTab v0.1.1 runs on a real Tab5 (screen, touch, WiFi), but it has **not yet been tested with a real
-> DM-32**. The voice path has been checked on a PC simulation only, with WaveX's own hotspot code and a
-> simulated BrandMeister server.
+> Tested on real hardware: Tab5 screen, touch and WiFi, BrandMeister login and last heard, DM-32
+> recognised over USB. **Not yet tested: transmitting and receiving over the air with the DM-32.** That part
+> has been checked on a PC simulation only, with WaveX's own hotspot code.
 > Please send reports (working or not!) to **iu1oscarlimaradio@gmail.com** or open an
 > [issue](https://github.com/PaoloIU1OLR/DVTab-Hotspot-DM32/issues), with a photo of **SETUP > INFO**.
 
@@ -55,8 +55,8 @@ Easiest way: the [IU1OLR web flasher](https://paoloiu1olr.github.io/iu1olr-firmw
 
 | File in [`bin/`](bin) | Use |
 |---|---|
-| `DVTab_v0.1.1.bin` | app only - install with **M5Launcher** from the SD card |
-| `DVTab_v0.1.1_merged.bin` | full image - write at address **0x0** (web flasher / esptool) |
+| `DVTab_v0.1.2.bin` | app only - install with **M5Launcher** from the SD card |
+| `DVTab_v0.1.2_merged.bin` | full image - write at address **0x0** (web flasher / esptool) |
 
 ## First start
 
@@ -64,17 +64,25 @@ Easiest way: the [IU1OLR web flasher](https://paoloiu1olr.github.io/iu1olr-firmw
 2. **SETUP > WIFI**: connect to your network.
 3. **SETUP > HOTSPOT**: callsign, DMR ID, suffix and password. Use a different suffix for each
    hotspot running on the same ID. The NETWORK card must turn green.
-4. DM-32: antenna connected, **lowest power**, `Settings > Scan & more > Cable = Hotspot`. Switch the
-   radio on, **then** plug the cable into the Tab5.
+4. DM-32, cable unplugged: antenna connected, radio on, then
+   - `Settings > Channel > TX power = Low`
+   - `Settings > Lock & power`: *Auto off* and *Sleep timer* off
+   - `Settings > Scan & more > Cable = Hotspot`
+
+   Only **then** plug the cable into the Tab5.
 5. **SETUP > RADIO**: frequency and colour code are set here, not on the DM-32. When the RADIO card
-   is green, turn **Transmit** on.
+   is green, turn **Transmit** on. **HOW TO TRANSMIT** on the same page shows every step.
 6. Second radio: same frequency and colour code, slot 2.
+
+![How to transmit](docs/how_to_transmit.png)
 
 The configuration is also saved on the SD card in `/dvtab.txt`. **It contains your WiFi and
 BrandMeister passwords in plain text.** [`dvtab_example.txt`](dvtab_example.txt) shows the format.
 
 ## Changes
 
+- **v0.1.2** - "How to transmit" page with the steps on the DM-32, the Tab5 and the second radio. Dashboard
+  cards open the matching setup page. Warning for frequencies that are not amateur bands everywhere.
 - **v0.1.1** - BrandMeister refused the hotspot configuration ("Setup rejected"): fixed. On-screen
   keyboard: added the missing symbols. WiFi search: automatic retry and clear messages.
 - **v0.1** - first version

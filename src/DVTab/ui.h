@@ -49,10 +49,11 @@ enum {
   B_MENU = 100, B_CLOSE, B_PAGE = 110, B_TAB = 120,
   B_TGQ = 140,                 // + 0..7 attiva il talkgroup rapido
   B_TGE = 150,                 // + 0..7 cambia il numero
+  B_CARDN = 155, B_CARDR, B_CARDF, B_CARDW,     // schede della dashboard: aprono la pagina giusta
   B_TGMAN = 160, B_TGOFF, B_TGEDIT, B_UP, B_DN,
   B_WSCAN = 200, B_WNET = 210, B_WSAVED = 240,
   B_CALL = 300, B_ID, B_SUFM, B_SUFP, B_PASS, B_SRVM, B_SRVP, B_HOST, B_SELF,
-  B_FREQ = 330, B_CCM, B_CCP, B_RFTX, B_DUTY, B_MODEM,
+  B_FREQ = 330, B_CCM, B_CCP, B_RFTX, B_DUTY, B_MODEM, B_HELP,
   B_LANG = 360, B_AUTOROT, B_ROT90, B_BRM, B_BRP, B_SLEEP, B_WAKEC, B_Q, B_QFM, B_QFP, B_QTM, B_QTP, B_QD, B_QR, B_QN,
   B_KEY = 800, B_KDOT = 810, B_KBS, B_KOK, B_KESC, B_KPRIV,
   B_TX = 1000, B_TXSHIFT = 1200, B_TXBS, B_TXOK, B_TXESC, B_TXSPACE, B_YES, B_NO
@@ -71,6 +72,7 @@ static int  uiMenu = -1, uiPage = 0;
 static int  kpWhat = KP_NONE, kpSlot = 0; static String kpBuf; static bool kpPriv = false;
 static int  txWhat = TX_NONE; static String txBuf; static uint8_t txShift = 0;   // tastiera a schermo: 0 minuscole, 1 maiuscole e simboli, 2 altri simboli
 static bool tgEdit = false;
+static bool radioHelp = false;              // pagina "come trasmettere" in IMPOST. > RADIO
 static int  histTop = 0, histRows = 10;
 static String uiNote;
 static uint32_t uiLastTouch = 0; static bool uiAsleep = false;
@@ -231,18 +233,19 @@ static String radioText(String &sub) {
   if (S.modem == MD_SETUP)   { sub = S.modemNak == 4 ? TR("frequenza rifiutata", "frequency rejected") : ""; return TR("Preparazione...", "Setting up..."); }
   sub = TR("in aria ", "on air ") + String(S.air) + TR("% (10 min)", "% (10 min)");
   if (S.quiet && cfg.qRadio) { sub = TR("fino alle ", "until ") + hhmm(cfg.qTo); return TR("A riposo", "Resting"); }
-  if (!S.rfTx) { sub = TR("TX spenta", "TX off"); return TR("Solo monitor", "Monitor only"); }
+  if (!S.rfTx) { sub = TR("TX spenta: tocca qui", "TX off: tap here"); return TR("Solo monitor", "Monitor only"); }
   if (S.cool)  return TR("In pausa: scalda", "Cooling pause");
   return TR("Pronta", "Ready");
 }
 
 // ---------------------------------------------------------------- DASHBOARD
-static void card(int x, int y, int w, int h, const char *title, const String &val, const String &sub, uint16_t dot) {
+static void card(int x, int y, int w, int h, const char *title, const String &val, const String &sub, uint16_t dot, int id) {
   cv.fillRoundRect(x + 3, y + 3, w - 6, h - 6, 12, C_CARD);
   cv.fillRoundRect(x + 3, y + 12, 6, h - 24, 3, dot);
   text(x + 22, y + 11, title, C_DIM, F9B);
   if (h >= 78) { text(x + 22, y + h / 2 + 2, val, C_TXT, F12B, middle_left, w - 36); text(x + 22, y + h - 11, sub, C_DIM, F9, bottom_left, w - 36); }
   else { text(x + w - 16, y + 10, sub, C_DIM, F9, top_right, w - 120); text(x + 22, y + h - 9, val, C_TXT, F12B, bottom_left, w - 36); }
+  btn(x, y, w, h, id, "", C_LABEL);
 }
 static void drawAir(int x, int y, int w, int h) {
   bool live = S.call != CS_IDLE; CallInfo c; bool have = live;
@@ -332,8 +335,8 @@ static void drawDash() {
     int y = TOP_H + 4, AW = 868, AH = 348;
     drawAir(0, y, AW, AH);
     int ch = AH / 4, cx = AW, cw = SCR_W - AW;
-    card(cx, y, cw, ch, tN, vN, sN, netCol()); card(cx, y + ch, cw, ch, "RADIO", vR, sR, mdCol());
-    card(cx, y + 2 * ch, cw, ch, tF, vF, sF, C_CYAN); card(cx, y + 3 * ch, cw, ch, "WIFI", vW, sW, cW);
+    card(cx, y, cw, ch, tN, vN, sN, netCol(), B_CARDN); card(cx, y + ch, cw, ch, "RADIO", vR, sR, mdCol(), B_CARDR);
+    card(cx, y + 2 * ch, cw, ch, tF, vF, sF, C_CYAN, B_CARDF); card(cx, y + 3 * ch, cw, ch, "WIFI", vW, sW, cW, B_CARDW);
     y += AH + 4;
     int w = SCR_W / (N_TG + 1);
     for (int i = 0; i < N_TG; i++) tgButton(i * w, y, w, 70, i, B_TGQ + i, F12B);
@@ -344,8 +347,8 @@ static void drawDash() {
     int W = SCR_W, y = TOP_H + 4;
     drawAir(0, y, W, 350); y += 354;
     int w = W / 2;
-    card(0, y, w, 84, tN, vN, sN, netCol()); card(w, y, w, 84, "RADIO", vR, sR, mdCol()); y += 84;
-    card(0, y, w, 84, tF, vF, sF, C_CYAN); card(w, y, w, 84, "WIFI", vW, sW, cW); y += 88;
+    card(0, y, w, 84, tN, vN, sN, netCol(), B_CARDN); card(w, y, w, 84, "RADIO", vR, sR, mdCol(), B_CARDR); y += 84;
+    card(0, y, w, 84, tF, vF, sF, C_CYAN, B_CARDF); card(w, y, w, 84, "WIFI", vW, sW, cW, B_CARDW); y += 88;
     int w4 = W / 4;
     for (int i = 0; i < N_TG; i++) tgButton((i % 4) * w4, y + (i / 4) * 70, w4, 70, i, B_TGQ + i, F12B);
     y += 140;
@@ -489,7 +492,31 @@ static void menuHotspot() {
   mText(y, TR("Stato: ", "Status: ") + v + "   " + sub, netCol(), F12B);
   mText(y, TR("Suffisso: usa un numero diverso per ogni hotspot acceso con lo stesso ID.", "Suffix: use a different number for each hotspot running on the same ID."), C_DIM, F12);
 }
+// istruzioni passo passo: pallino verde = DVTab vede che il passo e' fatto, grigio = da controllare a mano sulla radio
+static void helpStep(int &y, int n, int state, const String &t) {
+  int y0 = y, x = MX, w = MW; uint16_t c = state > 0 ? C_BTNOK : state < 0 ? 0x8000 : 0x4208;
+  MX += 44; MW -= 44; mText(y, t, C_TXT, F12); MX = x; MW = w;
+  cv.fillCircle(MX + 34, y0 + 12, 15, c); text(MX + 34, y0 + 12, String(n), TFT_WHITE, F12B, middle_center);
+  y += 5;
+}
+static void menuRadioHelp() {
+  int y = MY + 10;
+  mText(y, TR("Come trasmettere", "How to transmit"), C_YEL, F18B);
+  mText(y, TR("Sul DM32, con il cavo STACCATO", "On the DM32, with the cable UNPLUGGED"), C_CYAN, F12B);
+  helpStep(y, 1, 0, TR("Collega l'antenna e accendi la radio.", "Connect the antenna and switch the radio on."));
+  helpStep(y, 2, 0, TR("Potenza al minimo: Settings > Channel > TX power = Low. Vale quella impostata sulla radio.", "Lowest power: Settings > Channel > TX power = Low. The radio's own setting is used."));
+  helpStep(y, 3, 0, TR("Settings > Lock & power: Auto off e Sleep timer spenti, o la radio si spegne da sola.", "Settings > Lock & power: Auto off and Sleep timer off, or the radio switches itself off."));
+  helpStep(y, 4, S.modem >= MD_SETUP, TR("Settings > Scan & more > Cable = Hotspot, poi collega il cavo alla USB-A del Tab5.", "Settings > Scan & more > Cable = Hotspot, then plug the cable into the Tab5's USB-A."));
+  y += 4; mText(y, TR("Sul Tab5", "On the Tab5"), C_CYAN, F12B);
+  helpStep(y, 5, S.modem == MD_READY && S.net == NT_RUN ? 1 : -1, TR("RETE e RADIO devono essere collegate.", "NETWORK and RADIO must both be connected."));
+  helpStep(y, 6, cfg.rfTx, TR("Accendi la Trasmissione col tasto qui sotto, poi scegli un talkgroup: il DM32 trasmette quando parla qualcuno.", "Turn Transmit on with the button below, then pick a talkgroup: the DM32 transmits when someone talks."));
+  y += 4; mText(y, TR("Per parlare: la seconda radio DMR", "To talk: the second DMR radio"), C_CYAN, F12B);
+  helpStep(y, 7, 0, freqStr(cfg.freq) + " MHz, colour code " + String(cfg.cc) + TR(", slot 2, contatto = il talkgroup. Premi il PTT di questa, non del DM32.", ", slot 2, contact = the talkgroup. Press this radio's PTT, not the DM32's."));
+  int ids[] = {B_HELP, B_RFTX}; String l[] = {TR("INDIETRO", "BACK"), cfg.rfTx ? TR("Trasmissione: ACCESA", "Transmit: ON") : TR("ACCENDI\nla trasmissione", "TURN ON\nthe transmitter")};
+  uint16_t c[] = {C_BTN, (uint16_t)(cfg.rfTx ? 0x8000 : C_BTNOK)}; mRow(MY + MH - 74, 2, ids, l, c, 66);
+}
 static void menuRadio() {
+  if (radioHelp) { menuRadioHelp(); return; }
   int y = MY + 8;
   mText(y, TR("Frequenza (la stessa in ricezione e trasmissione)", "Frequency (same for receive and transmit)"), C_DIM, F12);
   { int ids[] = {B_FREQ, B_CCM, 0, B_CCP}; String l[] = {freqStr(cfg.freq) + " MHz", "-", "Colour code " + String(cfg.cc), "+"}; uint16_t c[] = {C_BTN, C_BTN, C_MENU, C_BTN}; y = mRow(y, 4, ids, l, c, 72); }
@@ -501,7 +528,7 @@ static void menuRadio() {
   mText(y, TR("Stato: ", "Status: ") + v + "   " + sub, mdCol(), F12B);
   if (S.modemDesc[0] && S.modem >= MD_SETUP) mText(y, S.modemDesc, C_DIM, F12);
   y += 4;
-  { int ids[] = {B_MODEM}; String l[] = {TR("RICOLLEGA LA RADIO", "RESTART THE RADIO LINK")}; y = mRow(y, 1, ids, l, nullptr); }
+  { int ids[] = {B_HELP, B_MODEM}; String l[] = {TR("COME TRASMETTERE", "HOW TO TRANSMIT"), TR("RICOLLEGA LA RADIO", "RESTART THE RADIO LINK")}; uint16_t c[] = {C_BTNOK, C_BTN}; y = mRow(y, 2, ids, l, c); }
   y += 4;
   mText(y, TR("Sul DM32 (WaveX): Settings > Scan & more > Cable = Hotspot.", "On the DM32 (WaveX): Settings > Scan & more > Cable = Hotspot."), C_TXT, F12);
   mText(y, TR("Accendi la radio prima di collegare il cavo. Potenza al minimo e radio all'aria.", "Switch the radio on before plugging the cable. Lowest power, keep it ventilated."), C_TXT, F12);
@@ -618,6 +645,8 @@ static void kpOkNow() {
     uint32_t f = (uint32_t)(atof(kpBuf.c_str()) * 1e6 + 0.5); f = (f + 50) / 100 * 100;
     if (!freqOk(f)) { uiNote = TR("Solo bande radioamatoriali: 144-146 e 430-440 MHz", "Amateur bands only: 144-146 and 430-440 MHz"); return; }
     cfg.freq = f; cfgChanged(); engModemRestart(); engReconnect();
+    if (f >= 435000000UL && f <= 438000000UL) uiNote = TR("Attenzione: 435-438 MHz e' il segmento dei satelliti", "Warning: 435-438 MHz is the satellite segment");
+    else if (f > 434000000UL) uiNote = TR("Attenzione: in Italia 434-435 e 438-440 MHz non sono dei radioamatori", "Warning: 434-435 and 438-440 MHz are not amateur bands in every country");
   }
 }
 static void txOkNow() {
@@ -631,8 +660,8 @@ static void txOkNow() {
 }
 static void uiHandle(int id) {
   uiDirty = true;
-  if (id >= B_PAGE && id < B_PAGE + 3) { uiMenu = -1; txWhat = TX_NONE; kpWhat = KP_NONE; uiPage = id - B_PAGE; histTop = 0; tgEdit = false; focusId = 0; return; }
-  if (id >= B_TAB && id < B_TAB + N_TABS) { uiMenu = id - B_TAB; txWhat = TX_NONE; kpWhat = KP_NONE; uiNote = ""; if (!uiMenu && !nNets && !wOk) scanStart(); return; }
+  if (id >= B_PAGE && id < B_PAGE + 3) { uiMenu = -1; radioHelp = false; txWhat = TX_NONE; kpWhat = KP_NONE; uiPage = id - B_PAGE; histTop = 0; tgEdit = false; focusId = 0; return; }
+  if (id >= B_TAB && id < B_TAB + N_TABS) { uiMenu = id - B_TAB; txWhat = TX_NONE; kpWhat = KP_NONE; uiNote = ""; radioHelp = false; focusId = 0; if (!uiMenu && !nNets && !wOk) scanStart(); return; }
   if (id >= B_TGQ && id < B_TGQ + N_TG) { askTg(cfg.tg[id - B_TGQ]); return; }
   if (id >= B_TGE && id < B_TGE + N_TG) { kpSlot = id - B_TGE; uint32_t t = cfg.tg[kpSlot]; kpAsk(KP_EDITTG, t ? String(t & ~TG_PRIV) : String(), t & TG_PRIV); return; }
   if (id >= B_WNET && id < B_WNET + 10) {
@@ -645,7 +674,7 @@ static void uiHandle(int id) {
   if (id >= B_TX && id < B_TX + 128) { if (txBuf.length() < (txWhat == TX_CALL ? 8u : 63u)) txBuf += (char)(txWhat == TX_CALL ? toupper(id - B_TX) : id - B_TX); return; }
   switch (id) {
     case B_MENU:  uiMenu = !cfg.wifi[0].ssid.length() && !wOk ? 0 : 1; kpWhat = KP_NONE; txWhat = TX_NONE; uiNote = ""; focusId = 0; if (!uiMenu && !nNets) scanStart(); return;
-    case B_CLOSE: uiMenu = -1; txWhat = TX_NONE; kpWhat = KP_NONE; uiNote = ""; focusId = 0; return;
+    case B_CLOSE: uiMenu = -1; radioHelp = false; txWhat = TX_NONE; kpWhat = KP_NONE; uiNote = ""; focusId = 0; return;
     case B_TGMAN: kpAsk(KP_CALLTG); return;
     case B_TGOFF: askTg(4000); return;
     case B_TGEDIT: tgEdit = !tgEdit; return;
@@ -664,6 +693,10 @@ static void uiHandle(int id) {
     case B_RFTX: cfg.rfTx = !cfg.rfTx; cfgChanged(); if (cfg.rfTx) uiNote = TR("Il DM32 ora trasmette: antenna collegata e potenza minima!", "The DM32 now transmits: antenna on, lowest power!"); return;
     case B_DUTY: cfg.duty = cfg.duty < 25 ? 25 : cfg.duty < 50 ? 50 : cfg.duty < 75 ? 75 : cfg.duty < 100 ? 100 : 15; cfgChanged(); return;
     case B_MODEM: engModemRestart(); return;
+    case B_HELP: radioHelp = !radioHelp; focusId = 0; return;
+    case B_CARDN: uiHandle(B_TAB + 1); return;
+    case B_CARDR: case B_CARDF: uiHandle(B_TAB + 2); return;
+    case B_CARDW: uiHandle(B_TAB); return;
     case B_LANG: langEn = !langEn; cfgChanged(); return;
     case B_AUTOROT: cfg.autoRot = !cfg.autoRot; cfgChanged(); return;
     case B_ROT90: cfg.autoRot = false; uiApplyRotation(cfg.rot + 1); cfgChanged(); return;

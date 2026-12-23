@@ -1,5 +1,5 @@
 /*
-  DVTab v0.1.1  -  IU1OLR
+  DVTab v0.1.2  -  IU1OLR
   Hotspot DMR con dashboard per M5Stack Tab5: il Tab5 fa la parte del Raspberry
   Pi con Pi-Star, il Baofeng DM-32 (firmware WaveX 1.4 o successivo) quella
   della scheda MMDVM, collegato col suo cavo USB alla porta USB-A.

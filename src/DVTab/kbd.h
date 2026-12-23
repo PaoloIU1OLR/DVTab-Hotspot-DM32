@@ -35,7 +35,7 @@ static void kbdKey(uint8_t kc, char ch) {
     case 0x3D: uiHandle(uiMenu >= 0 ? B_CLOSE : B_MENU); return;
     case 0x2B: if (uiMenu >= 0) uiHandle(B_TAB + (uiMenu + 1) % N_TABS); else uiHandle(B_PAGE + (uiPage + 1) % 3); return;
     case 0x29:
-      if (focusId) { focusId = 0; uiDirty = true; } else if (uiMenu >= 0) uiHandle(B_CLOSE); else if (tgEdit) uiHandle(B_TGEDIT); else if (uiPage) uiHandle(B_PAGE);
+      if (focusId) { focusId = 0; uiDirty = true; } else if (uiMenu == 2 && radioHelp) uiHandle(B_HELP); else if (uiMenu >= 0) uiHandle(B_CLOSE); else if (tgEdit) uiHandle(B_TGEDIT); else if (uiPage) uiHandle(B_PAGE);
       return;
     case 0x4F: focusMove(1, 0); return;
     case 0x50: focusMove(-1, 0); return;
